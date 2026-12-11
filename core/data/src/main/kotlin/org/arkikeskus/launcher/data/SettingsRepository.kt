@@ -166,6 +166,7 @@ class SettingsRepository @Inject constructor(
             showFrequentApps = p[Keys.SHOW_FREQUENT_APPS] ?: false,
             drawerOpensAtTop = p[Keys.DRAWER_OPENS_AT_TOP] ?: true,
             drawerSearchAtBottom = p[Keys.DRAWER_SEARCH_AT_BOTTOM] ?: false,
+            drawerPages = p[Keys.DRAWER_PAGES] ?: false,
             countSystemUsage = p[Keys.COUNT_SYSTEM_USAGE] ?: false,
             sortDrawerFolders = p[Keys.SORT_DRAWER_FOLDERS] ?: false,
             mixDrawerFolders = p[Keys.MIX_DRAWER_FOLDERS] ?: false,
@@ -742,6 +743,8 @@ class SettingsRepository @Inject constructor(
     /** Whether the app drawer reopens at the top vs. remembers its last scroll position. */
     suspend fun setDrawerOpensAtTop(value: Boolean) = edit { it[Keys.DRAWER_OPENS_AT_TOP] = value }
     suspend fun setDrawerSearchAtBottom(value: Boolean) = edit { it[Keys.DRAWER_SEARCH_AT_BOTTOM] = value }
+    /** Whether the app drawer shows its apps in pages instead of one scrolling list. */
+    suspend fun setDrawerPages(value: Boolean) = edit { it[Keys.DRAWER_PAGES] = value }
     /** "Count apps opened elsewhere". Turned on, the count starts at [now]; turned off, its bookkeeping goes
      *  ([AppUsageRepository.countingSwitched]). */
     suspend fun setCountSystemUsage(value: Boolean, now: Long = System.currentTimeMillis()) = edit {
@@ -1204,6 +1207,7 @@ class SettingsRepository @Inject constructor(
         val SHOW_FREQUENT_APPS = booleanPreferencesKey("show_frequent_apps")
         val DRAWER_OPENS_AT_TOP = booleanPreferencesKey("drawer_opens_at_top")
         val DRAWER_SEARCH_AT_BOTTOM = booleanPreferencesKey("drawer_search_at_bottom")
+        val DRAWER_PAGES = booleanPreferencesKey("drawer_pages")
         val COUNT_SYSTEM_USAGE = booleanPreferencesKey(AppUsageRepository.COUNTING_KEY)
         val SEARCH_HIDDEN_APPS = booleanPreferencesKey("search_hidden_apps")
         val SORT_DRAWER_FOLDERS = booleanPreferencesKey("sort_drawer_folders")
@@ -1336,7 +1340,7 @@ class SettingsRepository @Inject constructor(
             "hide_home_apps_from_drawer", "widget_inset_like_icons",
             "show_dock_labels", "show_home_labels", "show_drawer_labels", "show_page_indicator",
             "show_notif_dots", "notif_dot_count", "use_themed_icons", "search_contacts", "search_hidden_apps",
-            "desktop_locked", "show_frequent_apps", "drawer_opens_at_top", "drawer_search_at_bottom", "count_system_usage", "show_status_bar",
+            "desktop_locked", "show_frequent_apps", "drawer_opens_at_top", "drawer_search_at_bottom", "drawer_pages", "count_system_usage", "show_status_bar",
             "show_weather", "hide_system_status_bar", "double_tap_lock", "widget_tonal_background",
             "two_line_home_labels", "two_line_drawer_labels", "people_batch_enabled", "people_show_apps",
             "network_place_names", "infinite_scroll", "lock_sounds_enabled", "sort_drawer_folders",
