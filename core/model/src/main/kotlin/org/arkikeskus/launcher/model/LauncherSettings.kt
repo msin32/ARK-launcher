@@ -8,6 +8,8 @@ data class LauncherSettings(
     /** Home-grid row count — more rows = tighter icon rows + more free cells for widgets. */
     val homeRows: Int = 6,
     val drawerColumns: Int = 4,
+    /** App drawer apps in pages, scrolling list still used for search. */
+    val drawerPages: Boolean = false,
     val showDrawerSearch: Boolean = true,
     val swipeUpForDrawer: Boolean = true,
     val swipeDownForNotifications: Boolean = true,
