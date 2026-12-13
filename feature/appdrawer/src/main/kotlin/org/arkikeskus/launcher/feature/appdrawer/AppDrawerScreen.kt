@@ -121,6 +121,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -245,6 +246,10 @@ fun AppDrawerScreen(
     val gridState = rememberLazyGridState()
     val workGridState = rememberLazyGridState()
     val privateGridState = rememberLazyGridState()
+    // Equivalent pagers as above for paged drawer
+    val personalPages = rememberDrawerPagesState()
+    val workPages = rememberDrawerPagesState()
+    val privatePages = rememberDrawerPagesState()
     // A private app's own one-item menu: the app and where its icon is.
     var privateMenu by remember(uiState.homeProfileId, shownHomeProfile) { mutableStateOf<Pair<AppItem, Rect>?>(null) }
     // The menu goes with the drawer, and with the space when it locks or leaves.
@@ -260,6 +265,10 @@ fun AppDrawerScreen(
             listOf(gridState, workGridState, privateGridState)
                 .filter { it.firstVisibleItemIndex > 0 || it.firstVisibleItemScrollOffset > 0 }
                 .forEach { it.scrollToItem(0) }
+                // Paged
+                listOf(personalPages, workPages, privatePages)
+                    .filter { it.pager.currentPage != 0 }
+                    .forEach { launch { it.pager.scrollToPage(0) } }
         }
     }
     // Any way of closing the drawer — a pull-down, Back, an app launched from the results — drops the
@@ -368,6 +377,10 @@ fun AppDrawerScreen(
         badgeScale = uiState.notificationDotScale,
         showSearch = uiState.showSearch,
         searchAtBottom = uiState.searchAtBottom,
+        paged = uiState.drawerPages,
+        personalPages = personalPages,
+        workPages = workPages,
+        privatePages = privatePages,
         onQueryChange = viewModel::onQueryChange,
         onFolderClick = { folder, bounds -> if (canInteract) folderCard = OpenedOn(drawnProfile, folder.id to bounds) },
         onFolderLongClick = { if (canInteract) editFolder = OpenedOn(drawnProfile, it.id) },
@@ -631,6 +644,11 @@ private fun AppDrawerContent(
     showSearch: Boolean,
     /** Issue #33: the search field under the apps, in reach of the thumb, the "most used" card right above it. */
     searchAtBottom: Boolean,
+    /** Pages */
+    paged: Bootlean,
+    personalPages: DrawerPagesSTate,
+    workPages: DrawerPagesState,
+    privatePages: DrawerPagesState,
     onQueryChange: (String) -> Unit,
     onFolderClick: (DrawerFolderUi, Rect) -> Unit,
     onFolderLongClick: (DrawerFolderUi) -> Unit,
@@ -803,6 +821,22 @@ private fun AppDrawerContent(
                     content = content,
                 )
             }
+            val rowHeightPx = drawerRowHeightPx(drawerIconSize, showLabels, showLabels && showFolderNames && folders.isNotEmpty())
+            val dotColor = drawerLabelColor(LocalDrawerLabelColor.current, MaterialTheme.colorScheme.onSurface)
+            @Composable
+            fun PagedGrid(state: DrawerPagesSTate, itemCount: Int, bottomPadding: Dp, page: LazyGridScope.(Int, Int) -> Unit) {
+                DrawerPagedGrid(
+                    state = state,
+                    itemCount = itemCount,
+                    columns = columns,
+                    rowHeightPx = rowHeightPx,
+                    bottomPadding = bottomPadding,
+                    userScrollEnabled = !dragController.isDragging,
+                    dotColor = dotColor,
+                    onGridWidth = { gridWidthPx = it },
+                    page = page,
+                )
+            }
             val frequentCard: @Composable () -> Unit = {
                 FrequentAppsCard(
                     apps = frequentApps,
@@ -817,7 +851,8 @@ private fun AppDrawerContent(
                 )
             }
             val entries = remember(folders, apps, mixFolders) { drawerEntries(folders, apps, mixFolders) }
-            val hasTopCard = frequentApps.isNotEmpty() && !searchAtBottom
+            //* Paged view does not keep card in grid */
+            val hasTopCard = frequentApps.isNotEmpty() && !searchAtBottom && !paged
             DisposableEffect(gridState, hasTopCard) {
                 // Keep the absolute top on insertion, before the grid measures with its old app key.
                 // A reader partway down keeps the grid's ordinary keyed scroll anchor.
@@ -826,12 +861,7 @@ private fun AppDrawerContent(
                 }
                 onDispose {}
             }
-            val idleContent: LazyGridScope.() -> Unit = {
-                run {
-                    if (hasTopCard) {
-                        item(span = { GridItemSpan(maxLineSpan) }, contentType = { "frequent" }) {
-                            frequentCard()
-                        }
+            
                     }
                     // The folders lead, or sit among the apps by name (issue #22); each tile keeps its
                     // own key either way, so a switch of the setting moves the tiles, not their state.
